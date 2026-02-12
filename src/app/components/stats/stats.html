@@ -1,0 +1,140 @@
+<div class="stats">
+  <!-- Loading state -->
+  <div *ngIf="loading()" class="loading-indicator">
+    <div class="spinner"></div>
+    <span>Loading statistics...</span>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="error()" class="alert alert-error">
+    <span class="alert-icon">⚠️</span>
+    <span>{{ error() }}</span>
+  </div>
+
+  <!-- Stats cards -->
+  <div *ngIf="!loading() && stats()" class="stats-grid">
+    <!-- Total Events -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">📊</span>
+        <h4 class="stat-title">Total Events</h4>
+      </div>
+      <div class="stat-value">{{ formatNumber(stats().totalEvents) }}</div>
+      <div class="stat-subtext">Events recorded</div>
+    </div>
+
+    <!-- Total Value -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">💰</span>
+        <h4 class="stat-title">Total Value</h4>
+      </div>
+      <div class="stat-value">{{ stats().formattedTotalValue }}</div>
+      <div class="stat-subtext">Tokens transferred</div>
+    </div>
+
+    <!-- Unique Addresses -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">👥</span>
+        <h4 class="stat-title">Unique Addresses</h4>
+      </div>
+      <div class="stat-value">{{ formatNumber(stats().uniqueAddresses) }}</div>
+      <div class="stat-subtext">
+        <span class="stat-detail">From: {{ formatNumber(stats().uniqueFromAddresses) }}</span>
+        <span class="stat-separator">•</span>
+        <span class="stat-detail">To: {{ formatNumber(stats().uniqueToAddresses) }}</span>
+      </div>
+    </div>
+
+    <!-- Block Range -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">🔗</span>
+        <h4 class="stat-title">Block Range</h4>
+      </div>
+      <div *ngIf="stats().firstBlock && stats().lastBlock" class="stat-value">
+        {{ formatNumber(stats().firstBlock) }} - {{ formatNumber(stats().lastBlock) }}
+      </div>
+      <div *ngIf="!stats().firstBlock || !stats().lastBlock" class="stat-value">
+        N/A
+      </div>
+      <div *ngIf="stats().blockRange" class="stat-subtext">
+        {{ formatNumber(stats().blockRange) }} blocks
+      </div>
+      <div *ngIf="!stats().blockRange" class="stat-subtext">
+        No blocks
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">⏱️</span>
+        <h4 class="stat-title">Recent Activity</h4>
+      </div>
+      <div class="stat-activity">
+        <div class="activity-row">
+          <span class="activity-period">Last hour</span>
+          <span class="activity-count">{{ formatNumber(stats().recentActivity.lastHour) }}</span>
+        </div>
+        <div class="activity-row">
+          <span class="activity-period">Last day</span>
+          <span class="activity-count">{{ formatNumber(stats().recentActivity.lastDay) }}</span>
+        </div>
+        <div class="activity-row">
+          <span class="activity-period">Last week</span>
+          <span class="activity-count">{{ formatNumber(stats().recentActivity.lastWeek) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Value Distribution -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-icon">📈</span>
+        <h4 class="stat-title">Value Stats</h4>
+      </div>
+      <div class="stat-distribution">
+        <div class="distribution-row">
+          <span class="distribution-label">Min</span>
+          <span class="distribution-value">{{ formatBigInt(stats().valueDistribution.min) }}</span>
+        </div>
+        <div class="distribution-row">
+          <span class="distribution-label">Avg</span>
+          <span class="distribution-value">{{ formatBigInt(stats().valueDistribution.avg) }}</span>
+        </div>
+        <div class="distribution-row">
+          <span class="distribution-label">Max</span>
+          <span class="distribution-value">{{ formatBigInt(stats().valueDistribution.max) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Distribution -->
+    <div *ngIf="stats().eventDistribution && getEventNames().length > 0" class="stat-card stat-card-wide">
+      <div class="stat-header">
+        <span class="stat-icon">📋</span>
+        <h4 class="stat-title">Event Distribution</h4>
+      </div>
+      <div class="event-distribution">
+        <div *ngFor="let eventName of getEventNames()" class="event-row">
+          <span class="event-name">{{ eventName }}</span>
+          <div class="event-bar-container">
+            <div class="event-bar" [style.width.%]="getEventPercentage(eventName)"></div>
+          </div>
+          <span class="event-count">{{ stats().eventDistribution[eventName] }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="stats().totalEvents === 0" class="stat-card stat-card-empty">
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <h4>No Events</h4>
+        <p>Start monitoring events to see statistics here.</p>
+      </div>
+    </div>
+  </div>
+</div>

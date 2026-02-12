@@ -1,0 +1,73 @@
+<div class="filters">
+  <div class="filters-header">
+    <h3>Filters</h3>
+    <div class="filter-actions">
+      <button (click)="applyFilters()">Apply</button>
+      <button (click)="clearFilters()">Clear</button>
+      <button (click)="toggleAdvancedFilters()">
+        {{ showAdvancedFilters() ? 'Hide' : 'Show' }} Advanced
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <div class="filter-row">
+      <div class="filter-field">
+        <label>Contract Address</label>
+        <input type="text" placeholder="0x..." [ngModel]="addressFilter()" (ngModelChange)="addressFilter.set($event)">
+      </div>
+      <div class="filter-field">
+        <label>Event Name</label>
+        <input type="text" placeholder="e.g., Transfer" [ngModel]="eventNameFilter()" (ngModelChange)="eventNameFilter.set($event)">
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <div class="filter-field">
+        <label>From Address</label>
+        <input type="text" placeholder="0x..." [ngModel]="fromAddressFilter()" (ngModelChange)="fromAddressFilter.set($event)">
+      </div>
+      <div class="filter-field">
+        <label>To Address</label>
+        <input type="text" placeholder="0x..." [ngModel]="toAddressFilter()" (ngModelChange)="toAddressFilter.set($event)">
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showAdvancedFilters()" class="advanced-filters">
+    <div class="filter-group">
+      <div class="filter-row">
+        <div class="filter-field">
+          <label>Min Value</label>
+          <input type="text" placeholder="0" [ngModel]="minValueFilter()" (ngModelChange)="minValueFilter.set($event)">
+        </div>
+        <div class="filter-field">
+          <label>Max Value</label>
+          <input type="text" placeholder="1000000" [ngModel]="maxValueFilter()" (ngModelChange)="maxValueFilter.set($event)">
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-field">
+          <label>Start Block</label>
+          <input type="number" placeholder="0" [ngModel]="startBlockFilter()" (ngModelChange)="startBlockFilter.set($event)">
+        </div>
+        <div class="filter-field">
+          <label>End Block</label>
+          <input type="number" placeholder="latest" [ngModel]="endBlockFilter()" (ngModelChange)="endBlockFilter.set($event)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="addressFilter() || fromAddressFilter() || toAddressFilter() || eventNameFilter()" class="active-filters">
+    <span>Active filters:</span>
+    <span *ngIf="addressFilter()" class="filter-tag">Contract: {{ formatAddress(addressFilter()) }}</span>
+    <span *ngIf="fromAddressFilter()" class="filter-tag">From: {{ formatAddress(fromAddressFilter()) }}</span>
+    <span *ngIf="toAddressFilter()" class="filter-tag">To: {{ formatAddress(toAddressFilter()) }}</span>
+    <span *ngIf="eventNameFilter()" class="filter-tag">Event: {{ eventNameFilter() }}</span>
+    <span *ngIf="minValueFilter()" class="filter-tag">Min: {{ minValueFilter() }}</span>
+    <span *ngIf="maxValueFilter()" class="filter-tag">Max: {{ maxValueFilter() }}</span>
+    <span *ngIf="startBlockFilter()" class="filter-tag">From block: {{ startBlockFilter() }}</span>
+    <span *ngIf="endBlockFilter()" class="filter-tag">To block: {{ endBlockFilter() }}</span>
+  </div>
+</div>

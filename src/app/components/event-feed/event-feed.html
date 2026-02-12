@@ -1,0 +1,244 @@
+<div class="event-feed">
+  <!-- Header -->
+  <div class="event-feed-header">
+    <h3>
+      <span class="header-icon">📊</span>
+      Event Feed
+    </h3>
+    <div class="header-controls">
+      <button class="btn btn-secondary" (click)="refreshEvents()" [disabled]="loading()">
+        <div *ngIf="loading()" class="spinner"></div>
+        Refresh
+      </button>
+      <button class="btn btn-secondary" (click)="clearEvents()">Clear</button>
+      <button class="btn btn-secondary" (click)="exportEvents()">Export</button>
+    </div>
+  </div>
+
+  <!-- Search and Controls -->
+  <div class="event-feed-controls">
+    <div class="search-container">
+      <div class="search-input-group">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search events..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          (keyup.enter)="onSearch()"
+        />
+        <button
+          class="btn btn-secondary search-clear"
+          (click)="clearSearch()"
+          *ngIf="searchQuery()"
+        >
+          ✕
+        </button>
+        <button class="btn btn-primary search-button" (click)="onSearch()">Search</button>
+      </div>
+      <div class="auto-refresh-controls">
+        <label class="toggle-label">
+          <input
+            type="checkbox"
+            class="toggle-input"
+            [ngModel]="autoRefresh()"
+            (ngModelChange)="toggleAutoRefresh()"
+          />
+          <span class="toggle-slider"></span>
+          Auto-refresh
+        </label>
+        <select
+          class="interval-select"
+          [ngModel]="refreshIntervalSeconds()"
+          (ngModelChange)="onRefreshIntervalChange($any($event))"
+          [disabled]="!autoRefresh()"
+        >
+          <option [value]="5">5s</option>
+          <option [value]="10">10s</option>
+          <option [value]="30">30s</option>
+          <option [value]="60">1m</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error()" class="alert alert-error">
+    <span class="alert-icon">⚠️</span>
+    <span>{{ error() }}</span>
+  </div>
+
+  <!-- Loading State - only show on initial load when no events -->
+  <div *ngIf="loading() && paginatedEvents().length === 0" class="loading-overlay">
+    <div class="loading-content">
+      <div class="spinner-large"></div>
+      <p>Loading events...</p>
+    </div>
+  </div>
+
+  <!-- Events Table - show even during refresh to prevent flicker -->
+  <div *ngIf="paginatedEvents().length > 0" class="events-table-container">
+    <div class="table-info">
+      <span class="events-count">{{ eventsCountText() }}</span>
+      <div class="page-size-selector">
+        <label>Show:</label>
+        <select
+          class="page-size-select"
+          [ngModel]="pageSize()"
+          (ngModelChange)="onPageSizeChange($any($event))"
+        >
+          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+        </select>
+        <span>per page</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="events-table">
+        <thead>
+          <tr>
+            <th
+              class="sortable sorted-{{ sortDirection() === 'asc' ? 'asc' : 'desc' }}"
+              (click)="sortBy('blockNumber')"
+            >
+              Block
+              <span class="sort-indicator"></span>
+            </th>
+            <th
+              class="sortable sorted-{{ sortDirection() === 'asc' ? 'asc' : 'desc' }}"
+              (click)="sortBy('age')"
+            >
+              Age
+              <span class="sort-indicator"></span>
+            </th>
+            <th
+              class="sortable sorted-{{ sortDirection() === 'asc' ? 'asc' : 'desc' }}"
+              (click)="sortBy('eventName')"
+            >
+              Event
+              <span class="sort-indicator"></span>
+            </th>
+            <th>From</th>
+            <th>To</th>
+            <th
+              class="sortable sorted-{{ sortDirection() === 'asc' ? 'asc' : 'desc' }}"
+              (click)="sortBy('args.value')"
+            >
+              Value
+              <span class="sort-indicator"></span>
+            </th>
+            <th>Tx Hash</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let event of paginatedEvents(); trackBy: trackByEvent">
+            <td class="monospace">{{ formatBlockNumber(event.blockNumber) }}</td>
+            <td class="age-cell">{{ getEventAge(event.blockNumber) }}</td>
+            <td>
+              <span class="event-name-badge">{{ event.eventName }}</span>
+            </td>
+            <td class="address-cell">
+              <span class="address-short">{{ formatAddress(event.args.from) }}</span>
+              <button
+                class="copy-btn"
+                (click)="copyToClipboard(event.args.from)"
+                title="Copy address"
+              >
+                📋
+              </button>
+            </td>
+            <td class="address-cell">
+              <span class="address-short">{{ formatAddress(event.args.to) }}</span>
+              <button
+                class="copy-btn"
+                (click)="copyToClipboard(event.args.to)"
+                title="Copy address"
+              >
+                📋
+              </button>
+            </td>
+            <td class="value-cell">
+              <span class="value-amount">{{ formatValue(event.args.value) }}</span>
+              <span class="token-symbol" *ngIf="event.formattedValue">ETH</span>
+            </td>
+            <td class="address-cell">
+              <span class="address-short">{{ formatAddress(event.transactionHash) }}</span>
+              <button
+                class="copy-btn"
+                (click)="copyToClipboard(event.transactionHash)"
+                title="Copy hash"
+              >
+                📋
+              </button>
+            </td>
+            <td class="actions-cell">
+              <button class="btn-icon" (click)="viewEventDetails(event)" title="View details">
+                👁️
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <div class="pagination-info">{{ eventsCountText() }}</div>
+      <div class="pagination-controls">
+        <button
+          class="pagination-btn"
+          (click)="goToFirstPage()"
+          [disabled]="!hasPrevPage()"
+          title="First page"
+        >
+          ⇤
+        </button>
+        <button
+          class="pagination-btn"
+          (click)="goToPrevPage()"
+          [disabled]="!hasPrevPage()"
+          title="Previous page"
+        >
+          ←
+        </button>
+
+        <div class="page-numbers">
+          <button
+            *ngFor="let page of pageNumbers()"
+            class="page-btn"
+            [class.active]="page === currentPage()"
+            (click)="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+          <span *ngIf="shouldShowEllipsis(pageNumbers().length - 1)" class="ellipsis">...</span>
+        </div>
+
+        <button
+          class="pagination-btn"
+          (click)="goToNextPage()"
+          [disabled]="!hasNextPage()"
+          title="Next page"
+        >
+          →
+        </button>
+        <button
+          class="pagination-btn"
+          (click)="goToLastPage()"
+          [disabled]="!hasNextPage()"
+          title="Last page"
+        >
+          ⇥
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State - show when no events and not in initial loading -->
+  <div *ngIf="!loading() && paginatedEvents().length === 0" class="empty-state">
+    <div class="empty-icon">📭</div>
+    <h4>No Events</h4>
+    <p>No events to display. Start monitoring a contract to see events here.</p>
+  </div>
+</div>

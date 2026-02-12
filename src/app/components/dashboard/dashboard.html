@@ -1,0 +1,146 @@
+<div class="dashboard">
+  <header class="dashboard-header">
+    <h1>EVM Event Monitor Dashboard</h1>
+    <div class="connection-status">
+      <span
+        [class.connected]="connectionState().isConnected"
+        [class.disconnected]="!connectionState().isConnected"
+        class="status-dot"
+      ></span>
+      <span *ngIf="connectionState().isConnected">
+        Connected to {{ connectionState().networkName }} (Chain ID: {{ connectionState().networkId
+        }})
+      </span>
+      <span *ngIf="!connectionState().isConnected">Disconnected</span>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <div *ngIf="connectionState().isConnected && isMonitoring(); else connectTemplate">
+      <!-- Monitoring Interface -->
+      <div class="monitoring-controls">
+        <div class="monitoring-info">
+          <p>Contract: {{ selectedContractAddress() }}</p>
+          <p>Event: {{ eventName() }}</p>
+          <p>Network: {{ getNetworkName(selectedNetworkId()) }}</p>
+          <p *ngIf="isDemoMode()" class="demo-badge">🎮 DEMO MODE</p>
+        </div>
+        <div class="action-buttons">
+          <button
+            *ngIf="isDemoMode()"
+            (click)="generateMoreDemoEvents()"
+            [disabled]="isGeneratingDemoData()"
+            class="btn btn-secondary"
+          >
+            {{ isGeneratingDemoData() ? 'Generating...' : '+ Generate Events' }}
+          </button>
+          <button (click)="disconnect()" class="btn btn-secondary">Disconnect</button>
+          <button (click)="clearEvents()" class="btn btn-secondary">Clear Events</button>
+          <button (click)="exportEvents()" class="btn btn-secondary">Export Events</button>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="sidebar">
+          <app-stats></app-stats>
+          <app-filters></app-filters>
+        </div>
+        <div class="main-content">
+          <app-event-feed></app-event-feed>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #connectTemplate>
+      <!-- Connection Interface -->
+      <div class="connection-panel card">
+        <h2>Connect to EVM Network</h2>
+
+        <div class="form-group">
+          <label for="networkSelect">Network</label>
+          <select
+            id="networkSelect"
+            class="form-select"
+            [ngModel]="selectedNetworkId()"
+            (ngModelChange)="onNetworkChange($event)"
+          >
+            <option *ngFor="let network of networks" [value]="network.chainId">
+              {{ network.name }} (Chain ID: {{ network.chainId }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="contractAddress">Contract Address</label>
+          <input
+            id="contractAddress"
+            type="text"
+            class="form-input"
+            placeholder="0x..."
+            [ngModel]="selectedContractAddress()"
+            (ngModelChange)="selectedContractAddress.set($event)"
+          />
+
+          <div *ngIf="exampleContractsForSelectedNetwork().length > 0" class="example-contracts">
+            <label>Example contracts:</label>
+            <select
+              class="form-select example-select"
+              (change)="onExampleContractSelect($any($event.target).value)"
+            >
+              <option value="">Select an example contract</option>
+              <option
+                *ngFor="let contract of exampleContractsForSelectedNetwork()"
+                [value]="contract.address"
+              >
+                {{ contract.name }} ({{ formatAddress(contract.address) }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="eventName">Event Name</label>
+          <input
+            id="eventName"
+            type="text"
+            class="form-input"
+            placeholder="e.g., Transfer"
+            [ngModel]="eventName()"
+            (ngModelChange)="eventName.set($event)"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button
+            (click)="connectAndMonitor()"
+            [disabled]="!isFormValid() || isConnecting()"
+            class="btn btn-primary"
+          >
+            <span *ngIf="!isConnecting()">Start Monitoring</span>
+            <span *ngIf="isConnecting()">Connecting...</span>
+          </button>
+        </div>
+
+        <div class="demo-section">
+          <div class="divider">
+            <span>or</span>
+          </div>
+          <button (click)="startDemoMode()" [disabled]="isConnecting()" class="btn btn-demo">
+            <span *ngIf="!isConnecting()">🎮 Try Demo Mode (Fake Data)</span>
+            <span *ngIf="isConnecting()">Starting Demo...</span>
+          </button>
+          <p class="demo-hint">
+            No wallet or RPC needed. Instantly generates fake Transfer events for testing.
+          </p>
+        </div>
+
+        <div *ngIf="errorMessage()" class="alert alert-error">{{ errorMessage() }}</div>
+        <div *ngIf="successMessage()" class="alert alert-success">{{ successMessage() }}</div>
+      </div>
+    </ng-template>
+  </main>
+
+  <footer class="dashboard-footer">
+    <p>EVM Event Monitor Dashboard • Angular 21+ • ethers.js v6</p>
+  </footer>
+</div>
